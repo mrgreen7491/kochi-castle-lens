@@ -35,8 +35,8 @@
 
   // ---- ストップが早かったときの声かけ（上から順に判定。時間切れのときは出さない） ----
   const PRAISE = [
-    { within: 20, text: 'もうわかったんですか？　すごい！',             sound: 'audio/praise_fast.wav' },   // スタート〜20秒
-    { within: 40, text: '良くわかりましたね。次もがんばりましょう！',     sound: 'audio/praise_good.wav' }    // 21〜40秒
+    { within: 20, text: 'もうわかったんですか？　すごい！',             sound: 'audio/20seconds.wav' },   // スタート〜20秒
+    { within: 40, text: '良くわかりましたね。次もがんばりましょう！',     sound: 'audio/40seconds.wav' }    // 21〜40秒
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -82,8 +82,19 @@
   nextAudio.preload = 'auto';
   nextAudio.addEventListener('error', () => { failedAudio.push(NEXT_SOUND); showErrors(); });
 
+  // 経過時間のお知らせ音声（20秒・40秒が経ったとき、プレイ中に1回ずつ鳴らす）
+  const MILESTONES = [
+    { at: 20, sound: 'audio/20sec.wav', played: false },
+    { at: 40, sound: 'audio/40sec.wav', played: false }
+  ];
+  MILESTONES.forEach((m) => {
+    m.audio = new Audio(m.sound);
+    m.audio.preload = 'auto';
+    m.audio.addEventListener('error', () => { failedAudio.push(m.sound); showErrors(); });
+  });
+
   function stopSounds() {
-    PRAISE.map((p) => p.audio).concat(nextAudio).forEach((a) => {
+    PRAISE.map((p) => p.audio).concat(nextAudio, MILESTONES.map((m) => m.audio)).forEach((a) => {
       try { a.pause(); a.currentTime = 0; } catch (e) { /* 何もしない */ }
     });
   }
@@ -248,6 +259,16 @@
       R = radiusRatioAt(elapsed) * rect.h;
       updateLens(dt);
       showCountdown();
+      MILESTONES.forEach((m) => {              // 20秒・40秒が経ったら、1回だけ声を出す
+        if (!m.played && elapsed >= m.at) {
+          m.played = true;
+          try {
+            m.audio.currentTime = 0;
+            const pr = m.audio.play();
+            if (pr && pr.catch) pr.catch(() => { /* 再生できなくてもゲームは続ける */ });
+          } catch (e) { /* 何もしない */ }
+        }
+      });
       if (elapsed >= CONFIG.duration) { timedOut = true; stopGame(); }   // 時間切れ：自動停止
     }
     draw();
@@ -266,6 +287,8 @@
     current = nextItem();
     elapsed = 0;
     timedOut = false;
+    stopSounds();
+    MILESTONES.forEach((m) => { m.played = false; });
     layout();
     R = radiusRatioAt(0) * rect.h;
     resetLens();
@@ -286,6 +309,7 @@
     const sec = Math.min(CONFIG.duration, (performance.now() - startTime) / 1000);
     elapsed = sec;
     stopGame();
+    MILESTONES.forEach((m) => { try { m.audio.pause(); m.audio.currentTime = 0; } catch (e) { /* 何もしない */ } });   // 声かけと重ならないように
     const hit = PRAISE.find((p) => sec <= p.within);
     if (!hit) return;
     topMsgEl.textContent = hit.text;
