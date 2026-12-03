@@ -35,8 +35,8 @@
 
   // ---- ストップが早かったときの声かけ（上から順に判定。時間切れのときは出さない） ----
   const PRAISE = [
-    { within: 20, text: 'もうわかったんですか？　すごい！',             sound: 'audio/20seconds.wav' },   // スタート〜20秒
-    { within: 40, text: '良くわかりましたね。次もがんばりましょう！',     sound: 'audio/40seconds.wav' }    // 21〜40秒
+    { within: 20, text: 'もうわかったんですか？　すごい！',             sound: 'audio/praise_fast.wav' },   // スタート〜20秒
+    { within: 40, text: '良くわかりましたね。次もがんばりましょう！',     sound: 'audio/praise_good.wav' }    // 21〜40秒
   ];
 
   const $ = (id) => document.getElementById(id);
